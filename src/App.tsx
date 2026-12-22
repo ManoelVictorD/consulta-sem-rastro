@@ -5,7 +5,7 @@ import {
   parametrosVencidos, relatorioTexto, rotuloSinal, rotuloSituacao,
   type Estado,
 } from './lib/core';
-import { estadoSchema, importarJSON } from './lib/validate';
+import { importarJSON, migrarEstado } from './lib/validate';
 import { cifrarTexto, decifrarTexto, ehCifrado } from './lib/cofre';
 
 declare global {
@@ -81,15 +81,15 @@ export default function App() {
       try {
         if (window.consultaSemRastro) {
           const bruto = await window.consultaSemRastro.carregarEstado();
-          const parsed = estadoSchema.safeParse(bruto);
-          if (vivo && parsed.success) setEstado(parsed.data);
+          const migrado = migrarEstado(bruto);
+          if (vivo && migrado) setEstado(migrado);
         } else {
           const bruto = window.localStorage.getItem(CHAVE_LOCAL);
           const claro = bruto && ehCifrado(bruto)
             ? await decifrarTexto(bruto, 'cofre-consulta-sem-rastro') : bruto;
           if (claro) {
-            const parsed = estadoSchema.safeParse(JSON.parse(claro));
-            if (vivo && parsed.success) setEstado(parsed.data);
+            const migrado = migrarEstado(JSON.parse(claro));
+            if (vivo && migrado) setEstado(migrado);
           }
         }
       } catch { /* estado ilegível: mantém o exemplo rotulado */ }

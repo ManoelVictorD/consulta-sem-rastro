@@ -475,6 +475,15 @@ export function importarCsv(
   return { consultas, erros };
 }
 
+// Campo de texto no CSV exportado: separador e quebra de linha viram
+// espaço e início com sinal de fórmula (=, +, -, @, tabulação) ganha
+// apóstrofo, para a planilha de quem abre o relatório nunca executar
+// texto vindo do log importado (injeção de fórmula, pentest 22/12).
+function campoCsvTexto(valor: string): string {
+  const limpo = valor.replace(/[;\r\n]+/g, ' ');
+  return /^[=+\-@\t]/.test(limpo) ? `'${limpo}` : limpo;
+}
+
 export function exportarCsv(estado: Estado): string {
   const r = analisar(estado);
   const linhas = ['credencial;total;integrais;parciais;vazias;'
@@ -482,7 +491,7 @@ export function exportarCsv(estado: Estado): string {
     + 'razao_pico;fora_expediente;pontuacao;situacao;sinais'];
   for (const c of r.credenciais) {
     linhas.push([
-      c.credencial.replace(/;/g, ','), String(c.total), String(c.integrais),
+      campoCsvTexto(c.credencial), String(c.total), String(c.integrais),
       String(c.parciais), String(c.vazias), String(c.identificadoresDistintos),
       String(c.linhaBase), c.picoDia, String(c.picoTotal),
       formatarX100(c.razaoPicoX100), String(c.foraHorario),

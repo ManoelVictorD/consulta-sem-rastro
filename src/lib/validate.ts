@@ -1,7 +1,9 @@
 // Validação Zod: renderer (importação/localStorage) e main do Electron
 // (nunca se confia no renderer, baseline D2).
 import { z } from 'zod';
-import { LIMITES } from './core';
+import {
+  checklistPadrao, LIMITES, parametrosPadrao, type Estado,
+} from './core';
 
 const bp = z.number().int().min(0).max(LIMITES.bp);
 const dataIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -43,11 +45,48 @@ export const estadoSchema = z.object({
   checklist: z.array(itemChecklistSchema).max(LIMITES.checklist),
 });
 
+/**
+ * Migração de estado entre versões (camada 28 da matriz de testes).
+ *
+ * Versão 1 (atual): passa pelo schema como está. Legado sem campo
+ * `versao` ou com `versao: 0` (formato anterior ao checklist e aos
+ * parâmetros completos): os campos ausentes recebem os padrões
+ * declarados de hoje e o resultado inteiro é revalidado pelo schema
+ * da versão 1, campo a campo, antes de ser aceito. Versão futura
+ * (maior que 1) nunca é rebaixada em silêncio: devolve null e o
+ * chamador trata como ilegível, com quarentena datada no desktop.
+ * Qualquer outro formato devolve null sem tocar no dado original.
+ */
+export function migrarEstado(bruto: unknown): Estado | null {
+  if (typeof bruto !== 'object' || bruto === null || Array.isArray(bruto)) {
+    return null;
+  }
+  const registro = bruto as Record<string, unknown>;
+  const versao = registro.versao;
+  if (versao === 1) {
+    const parsed = estadoSchema.safeParse(bruto);
+    return parsed.success ? parsed.data : null;
+  }
+  if (versao !== undefined && versao !== 0) return null;
+  const parametrosLegado = (
+    typeof registro.parametros === 'object' && registro.parametros !== null
+    && !Array.isArray(registro.parametros)
+  ) ? registro.parametros as Record<string, unknown> : {};
+  const candidato = {
+    versao: 1 as const,
+    orgao: registro.orgao ?? '',
+    consultas: registro.consultas ?? [],
+    parametros: { ...parametrosPadrao(), ...parametrosLegado },
+    checklist: registro.checklist ?? checklistPadrao(),
+  };
+  const parsed = estadoSchema.safeParse(candidato);
+  return parsed.success ? parsed.data : null;
+}
+
 export function importarJSON(texto: string) {
   if (typeof texto !== 'string' || texto.length > 5_000_000) return null;
   try {
-    const parsed = estadoSchema.safeParse(JSON.parse(texto));
-    return parsed.success ? parsed.data : null;
+    return migrarEstado(JSON.parse(texto));
   } catch {
     return null;
   }

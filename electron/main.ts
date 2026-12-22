@@ -4,8 +4,7 @@
 // no main (D2: nunca se confia no renderer). Nenhuma requisição de rede:
 // o log de consultas não sai da máquina.
 import { app, BrowserWindow, crashReporter, ipcMain, session, shell } from 'electron';
-import { closeSync, constants, copyFileSync, fstatSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeSync } from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { autoUpdater } from 'electron-updater';
 import { instalarProtocoloApp, registrarEsquemaApp, URL_APP } from './protocolo';
@@ -14,35 +13,9 @@ import {
   permissaoConcedida, urlSemFragmento,
 } from '../src/lib/ipcSeguranca';
 import { estadoSchema } from '../src/lib/validate';
-
-const LIMITE_ESTADO_BYTES = 64 * 1024 * 1024;
-
-// Backup/quarentena do estado ilegível: cópia datada ao lado do original,
-// criada ANTES de qualquer sobrescrita (auditoria 17/12).
-function guardarBackupIlegivel(caminho: string): string {
-  const carimbo = new Date().toISOString().replace(/[:.]/g, '-');
-  const destino = `${caminho}.ilegivel-${carimbo}-${randomUUID()}.bak`;
-  // COPYFILE_EXCL: nunca sobrescreve backup existente nem segue destino
-  // plantado entre a escolha do nome e a copia (CWE-367).
-  try { copyFileSync(caminho, destino, constants.COPYFILE_EXCL); return destino; } catch { return ''; }
-}
-
-// Leitura por descritor unico: fstat e leitura sobre o MESMO fd, sem
-// checagem por caminho antes de abrir (js/file-system-race,
-// CodeQL #5) e sem ler arquivo acima do teto para a memoria.
-function lerEstadoBruto(caminho: string): string | null {
-  let fd: number;
-  try { fd = openSync(caminho, 'r'); } catch (erro) {
-    if ((erro as NodeJS.ErrnoException).code === 'ENOENT') return null;
-    throw erro;
-  }
-  try {
-    if (fstatSync(fd).size > LIMITE_ESTADO_BYTES) {
-      throw new Error('estado acima do limite de tamanho');
-    }
-    return readFileSync(fd, 'utf-8');
-  } finally { closeSync(fd); }
-}
+import {
+  carregarEstadoArquivo, salvarEstadoArquivo,
+} from '../src/lib/estadoArquivo';
 
 // ESP-08 (A159): nenhuma permissão de plataforma é estritamente
 // necessária ao produto. Sem câmera, microfone, geolocalização,
@@ -167,18 +140,7 @@ app.whenReady().then(() => {
   // validado por esquema antes de qualquer efeito.
   ipcMain.handle('estado:carregar', canalProtegido(
     { urlPropria, senderEsperado, esquema: esquemaSemArgumentos, recusa: null },
-    () => {
-    const caminho = caminhoEstado();
-    try {
-      const bruto = lerEstadoBruto(caminho);
-      if (bruto === null) return null;
-      const parsed = estadoSchema.safeParse(JSON.parse(bruto));
-      if (parsed.success) return parsed.data;
-      return { consultaSemRastroEstadoIlegivel: true, backup: guardarBackupIlegivel(caminho) };
-    } catch {
-      return { consultaSemRastroEstadoIlegivel: true, backup: guardarBackupIlegivel(caminho) };
-    }
-    },
+    () => carregarEstadoArquivo(caminhoEstado()),
   ));
 
   ipcMain.handle('estado:salvar', canalProtegido(
@@ -186,29 +148,7 @@ app.whenReady().then(() => {
       urlPropria, senderEsperado,
       esquema: esquemaDeUmArgumento(estadoSchema), recusa: false,
     },
-    (_evento, estado) => {
-    const conteudo = JSON.stringify(estado);
-    if (Buffer.byteLength(conteudo, 'utf-8') > LIMITE_ESTADO_BYTES) return false;
-    const caminho = caminhoEstado();
-    // Nunca sobrescrever um estado existente ilegível sem backup datado.
-    try {
-      const brutoAtual = lerEstadoBruto(caminho);
-      if (brutoAtual !== null) {
-        const atual = estadoSchema.safeParse(JSON.parse(brutoAtual));
-        if (!atual.success) guardarBackupIlegivel(caminho);
-      }
-    } catch { guardarBackupIlegivel(caminho); }
-    // Temporario imprevisivel criado com O_EXCL 0600 (symlink plantado
-    // nao e seguido), fsync antes do rename atomico.
-    const temporario = `${caminho}.tmp-${randomUUID()}`;
-    const fd = openSync(temporario, 'wx', 0o600);
-    try {
-      writeSync(fd, conteudo, null, 'utf-8');
-      fsyncSync(fd);
-    } finally { closeSync(fd); }
-    renameSync(temporario, caminho);
-    return true;
-    },
+    (_evento, estado) => salvarEstadoArquivo(caminhoEstado(), estado),
   ));
 
   ipcMain.handle('app:info', canalProtegido(

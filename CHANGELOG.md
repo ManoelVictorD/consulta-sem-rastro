@@ -4,6 +4,18 @@ Formato baseado em Keep a Changelog e versionamento SemVer. Mudança sem registr
 
 ## [Não lançado]
 
+- Fechamento das sete lacunas da matriz de testes nomeadas no
+  nascimento, com evidência real: persistência do estado extraída
+  para `src/lib/estadoArquivo.ts` (as mesmas funções que o main do
+  Electron registra) e testada sobre arquivo real com integração
+  IPC, soak de 500 ciclos, pentest de superfície, migração de
+  estado legado sem versão ou versão 0 para a versão 1 com
+  revalidação completa e drill de rollback com quarentena;
+  compatibilidade e dispositivo fechados pela matriz Windows,
+  macOS e Linux do CI com pacote e fumaça em cada sistema e pela
+  demo em 390x844 e 768x1024. Injeção de fórmula no CSV exportado
+  neutralizada.
+
 ## 1.0.0 (2026-12-22)
 
 - Nascimento do Consulta Sem Rastro: auditoria local de consultas a
