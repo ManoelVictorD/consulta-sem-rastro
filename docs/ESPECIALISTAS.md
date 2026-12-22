@@ -158,3 +158,21 @@ keyless verificada, SBOM por SO e proveniência, macOS com
 assinatura ad-hoc. O que resta é só o impossível sem pagar,
 nomeado com fonte em `docs/DESKTOP.md`: Authenticode e
 notarização. Sem prazo escondido e sem PARCIAL disfarçado.
+
+## Revalidacao ESP-15 a ESP-21 (22/12/2026, passada das 16:30)
+
+Conferencia ao vivo sobre o HEAD 614dfbf917 (arvore remota, workflows e
+check-runs verdes), frente E do lote de 22/12. Correcao aplicada nesta
+passada onde faltava, um commit por repo. Veredito sem prova nao conta:
+cada linha cita o arquivo ou job conferido.
+
+- ESP-15 Performance: PASSA. job Elevacao UI (axe, visual-regression, performance budget) verde no HEAD e `lighthouserc.json`.
+- ESP-16 Acessibilidade: PASSA. axe no job Elevacao UI e teclado em `scripts/teclado-check.mjs`.
+- ESP-17 Codigo limpo e higiene: PASSA. job lint + testes + build verde, eslint e tsc -b --noEmit.
+- ESP-18 Documentacao e DX: PASSA. README com exemplo executavel em
+  bloco de codigo, SECURITY.md, CHANGELOG.md e CONTRIBUTING.md na raiz
+  e `llms.txt` criado nesta passada na raiz do repositorio, com links
+  para as paginas em Markdown (baseline A159).
+- ESP-19 Release e supply chain: PASSA. `.github/workflows/release.yml` com SBOM, cosign keyless e attestations write, job SBOM (CycloneDX) verde.
+- ESP-20 Observabilidade e incidente: PASSA. `.github/workflows/uptime.yml`, `docs/SLO.md`, `docs/RUNBOOK.md`, `docs/INCIDENT-RESPONSE.md` e security.txt publicado.
+- ESP-21 Dados, ML e IA Aplicada: N/A justificado: sem modelo nem ML real, superficie inexistente.
