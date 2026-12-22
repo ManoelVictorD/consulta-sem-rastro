@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/main.tsx",
+    "electron/preload.ts",
+    "electron/main.ts",
+    "public/*.js",
+    "scripts/*.mjs",
+    "src/**/*.test.*",
+    "tests/**/*.ts"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "electron/**/*.ts",
+    "scripts/**/*.mjs"
+  ],
+  "ignoreDependencies": [
+    "axe-core",
+    "pngjs"
+  ]
+}

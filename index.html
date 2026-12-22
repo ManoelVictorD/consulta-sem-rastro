@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Consulta Sem Rastro: desvio de consulta a base cadastral achado no log, sem sair da máquina</title>
+    <meta
+      name="description"
+      content="Importe o log de consultas a base cadastral, monte a linha de base por credencial e ache desvio de volume e de horário, com retorno integral separado de consulta vazia. 100% local, grátis, em pt-BR."
+    />
+    <!-- CSP via meta (Pages não permite header). frame-ancestors NÃO entra
+         aqui (só vale por header; geraria mensagem no console: A39);
+         framing é barrado pelo frame-buster. connect-src 'none': o app
+         não faz nenhuma requisição de rede. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script src="./frame-buster.js"></script>
+<script src="./observabilidade-ui.js"></script>
+  <link rel="stylesheet" href="elevacao-a11y.css">
+<meta property="og:title" content="Consulta Sem Rastro: a credencial legítima que consultou demais, achada no log">
+<meta property="og:description" content="Linha de base por credencial, desvio de volume e de horário, retorno integral separado de consulta vazia e relatório de prova para o DPO">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Consulta Sem Rastro", "url": "https://manoelvictord.github.io/consulta-sem-rastro/", "description": "Consulta Sem Rastro", "inLanguage": "pt-BR", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}}</script>
+</head>
+  <body>
+    <a class="skip-link" href="#root">Pular para o conteúdo</a>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

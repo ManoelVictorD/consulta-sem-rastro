@@ -1,0 +1,449 @@
+# CI do consulta-sem-rastro: lint + testes + build + segurança.
+#
+# Desktop app (Electron + React + Vite): auditoria local de consultas
+# a base cadastral, com linha de base por credencial, desvio e prova
+# documental e checklist. Processamento local, sem servidor. A baseline aplicada é a seção 1 +
+# seção 3 (Desktop, D1–D5) do documento `seguranca-baseline-projetos.md`
+# (ver THREAT-MODEL.md).
+#
+# Todas as Actions de terceiros são fixadas por SHA (baseline A17): os
+# SHAs foram verificados na API do GitHub em 2026-12-08 e o Dependabot
+# propõe PR quando sai versão nova. O lockfile `.github/workflows/actions.lock`
+# trava também as Actions transitivas (verificado pelo job `lockfile`).
+#
+# Runtime: Node 24.24.0: mínimo da baseline A32 (v2.24)
+# (baseline A32, release de segurança de 01/dez/2026).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Permissões mínimas no nível do workflow: as escritas vivem nos jobs
+# que precisam delas (zizmor: excessive-permissions quando ficam no topo).
+permissions:
+  contents: read
+
+jobs:
+  lint-test-build:
+    name: lint + testes + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0 # histórico completo para o Gitleaks
+          persist-credentials: false
+
+      - name: Setup Node.js 24.24.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.24.0
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci --ignore-scripts
+
+      - name: Lint (ESLint)
+        run: npm run lint
+      - name: Lint de design (A160, tokens)
+        run: npm run design-lint
+      - name: Código morto e dependência sem uso (Knip)
+        run: npm run knip
+      - name: Links relativos da documentação
+        run: npm run links
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Testes (Vitest)
+        run: npm run test:coverage
+
+      - name: Build (Electron + Vite)
+        run: npm run build
+
+  electron-dist:
+    name: Pacote Electron (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 24.24.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.24.0
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci --ignore-scripts
+
+      # O electron-builder precisa das bibliotecas de runtime do Electron
+      # para empacotar no Linux (o pacote em si não executa o app).
+      - name: Dependências de sistema para o empacotamento (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0 xvfb
+
+      # Matriz ESP-08: build + fumaça nos 3 SOs. Linux AppImage+deb,
+      # Windows NSIS+portable, macOS dmg+zip (assinatura ad-hoc).
+      - name: Build + empacotar (Linux AppImage + deb)
+        if: runner.os == 'Linux'
+        run: npm run dist
+
+      - name: Build + empacotar (Windows NSIS + portable)
+        if: runner.os == 'Windows'
+        run: npm run dist:win
+
+      - name: Build + empacotar (macOS dmg + zip, ad-hoc)
+        if: runner.os == 'macOS'
+        run: npm run dist:mac
+
+      # Fumaça Linux: AppImage extraído abre sem erro no processo main
+      # (timeout 124 = app aberto até ser morto) e fuses provados no
+      # binário empacotado, inclusive file:// sem privilégio extra.
+      - name: Fumaça + fuses (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          rm -rf /tmp/smoke && mkdir -p /tmp/smoke
+          cp release/*.AppImage /tmp/smoke/app.AppImage
+          cd /tmp/smoke && ./app.AppImage --appimage-extract > /dev/null
+          BIN=$(find squashfs-root -maxdepth 1 -type f -executable -printf '%s %p\n' | sort -nr | head -n 1 | cut -d' ' -f2-)
+          node "$GITHUB_WORKSPACE/scripts/verificar-fuses.mjs" "$BIN"
+          timeout 30 xvfb-run -a ./squashfs-root/AppRun --no-sandbox > /tmp/smoke.log 2>&1 || test $? -eq 124
+          if grep -q "A JavaScript error occurred" /tmp/smoke.log; then echo "ERRO no processo main:"; cat /tmp/smoke.log; exit 1; fi
+          echo "AppImage abriu sem erro no processo main."
+
+      # Fumaça Windows: instala o NSIS em silêncio, prova os fuses no
+      # executável instalado e abre o app de verdade.
+      - name: Fumaça + fuses (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem release/*-setup.exe | Select-Object -First 1
+          if (-not $setup) { throw "instalador NSIS nao gerado" }
+          Start-Process $setup.FullName -ArgumentList "/S" -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter "*.exe" |
+            Where-Object { $_.Name -notmatch "Uninstall" } | Select-Object -First 1
+          if (-not $exe) { throw "executavel instalado nao encontrado" }
+          node scripts/verificar-fuses.mjs $exe.FullName
+          if ($LASTEXITCODE -ne 0) { throw "fuses reprovados" }
+          $proc = Start-Process $exe.FullName -PassThru
+          Start-Sleep -Seconds 20
+          if ($proc.HasExited) { throw "app fechou sozinho na fumaca (exit $($proc.ExitCode))" }
+          Stop-Process -Id $proc.Id -Force
+          echo "App Windows abriu e permaneceu aberto na fumaca."
+
+      # Fumaça macOS: assinatura ad-hoc verificada, fuses provados e
+      # app aberto de verdade a partir do bundle.
+      - name: Fumaça + fuses (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          APP=$(ls -d release/mac*/*.app | head -n 1)
+          codesign --verify --verbose=2 "$APP"
+          BIN="$APP/Contents/MacOS/$(basename "$APP" .app)"
+          FW="$APP/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework"
+          node scripts/verificar-fuses.mjs "$FW"
+          ELECTRON_DISABLE_SANDBOX=1 "$BIN" --disable-gpu > /tmp/smoke.log 2>&1 &
+          PID=$!
+          sleep 20
+          if ! kill -0 "$PID" 2>/dev/null; then echo "app fechou sozinho na fumaca:"; cat /tmp/smoke.log; exit 1; fi
+          kill "$PID" || true
+          if grep -q "A JavaScript error occurred" /tmp/smoke.log; then echo "ERRO no processo main:"; cat /tmp/smoke.log; exit 1; fi
+          echo "App macOS (ad-hoc) abriu e permaneceu aberto na fumaca."
+
+      - name: Publicar instaladores como artefato
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: consulta-sem-rastro-${{ matrix.os }}
+          path: release/
+          retention-days: 90
+
+  audit:
+    name: Auditoria de dependências
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Setup Node.js 24.24.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.24.0
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci --ignore-scripts
+      - name: Auditoria de dependências (npm audit)
+        run: npm audit --audit-level=high
+
+  gitleaks:
+    name: Gitleaks (histórico completo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Não há allowlist no .gitleaks.toml de propósito: nenhum arquivo
+      # versionado contém segredo: nem falso.
+      # Trava A51: o Gitleaks falha em silêncio quando o arquivo de
+      # configuração existe sem "[extend] useDefault = true" (o arquivo
+      # vazio de regras zera as regras padrão). Este passo reprova o CI
+      # sozinho se a trava não estiver presente.
+      - name: Validar trava A51 do Gitleaks
+        run: |
+          if [ -f .gitleaks.toml ]; then
+            grep -q '^\[extend\]' .gitleaks.toml && grep -q 'useDefault *= *true' .gitleaks.toml || { echo "ERRO A51: .gitleaks.toml existe sem '[extend] useDefault = true': o Gitleaks não detectaria nada."; exit 1; }
+            echo "Trava A51 OK: .gitleaks.toml tem [extend] useDefault = true."
+          else
+            echo "Sem .gitleaks.toml: trava A51 não se aplica."
+          fi
+      - name: Gitleaks detect
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+          GITLEAKS_VERSION: 8.28.0
+
+  trivy:
+    name: Trivy (arquivos + lockfiles)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Trivy fs scan (CRITICAL/HIGH bloqueiam)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          format: table
+
+  semgrep:
+    name: Semgrep (SAST)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      security-events: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Instalar Semgrep
+        run: pipx install semgrep==1.188.0
+      - name: Semgrep, varredura SAST (ERROR bloqueia) + SARIF
+        run: semgrep scan --config auto --severity ERROR --error --sarif --output semgrep.sarif --exclude node_modules --exclude dist --exclude dist-electron --exclude release --exclude package-lock.json --exclude coverage
+      - name: Enviar SARIF ao code scanning
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          sarif_file: semgrep.sarif
+
+  codeql:
+    name: CodeQL (security-extended)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      # CodeQL com a suíte security-extended: segundo motor de SAST (além
+      # do Semgrep) e a ferramenta que o OSSF Scorecard reconhece no check
+      # SAST (o Semgrep via pip não era detectado).
+      - name: Inicializar CodeQL (security-extended)
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - name: Analisar com CodeQL
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          category: "/language:javascript-typescript"
+
+  dependency-review:
+    name: Dependency review (PRs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Dependency review (HIGH/CRITICAL bloqueiam o PR)
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
+  sbom:
+    name: SBOM (CycloneDX)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 24.24.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.24.0
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci --ignore-scripts
+
+      - name: Gerar SBOM (CycloneDX)
+        run: npm sbom --sbom-format cyclonedx > sbom.cdx.json
+
+      - name: Publicar SBOM como artefato
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sbom-cyclonedx
+          path: sbom.cdx.json
+          retention-days: 90
+
+  lockfile:
+    name: Verificar actions.lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Instalar gh actions-lock
+        run: gh extension install github/gh-actions-lock --pin v0.5.1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verificar lockfile
+        run: gh actions-lock --verify
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  zizmor:
+    name: Zizmor (auditoria dos workflows)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Auditar workflows com zizmor
+        uses: zizmorcore/zizmor-action@bd12b495c90993a4301c73398142281a61499af3 # v0.9.0
+        with:
+          inputs: .github/workflows/
+          advanced-security: false
+          online-audits: false
+
+  console-check:
+    name: Console silencioso (A39)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 24.24.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.24.0
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci --ignore-scripts
+
+      # O Chrome vem pré-instalado no runner (ubuntu-latest). O script usa
+      # o Playwright (playwright-core, devDependency) com esse binário :
+      # nenhum navegador é baixado no CI.
+      - name: Confirmar Chrome pré-instalado no runner
+        run: |
+          command -v google-chrome || command -v chromium || command -v chromium-browser || { echo "Chrome/Chromium não encontrado no runner"; exit 1; }
+
+      - name: Build (Vite)
+        run: npm run build:web
+
+      - name: Servir o build (vite preview)
+        run: |
+          # --host 127.0.0.1 é obrigatório: sem ele o Vite escuta só no
+          # ::1 (IPv6) e o curl para 127.0.0.1 dá "connection refused".
+          nohup npx vite preview --host 127.0.0.1 --port 4173 --strictPort > /tmp/vite-preview.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null --max-time 2 http://127.0.0.1:4173/; then
+              echo "preview no ar"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "vite preview não subiu"; cat /tmp/vite-preview.log; exit 1
+
+      # O script falha (exit 1) com a lista completa se houver qualquer
+      # mensagem no console: log, info, warning ou error: durante o
+      # carregamento + a demonstração (exemplo fictício, importar CSV, checklist) +
+      # a navegação pelas telas do app. Também falha se houver qualquer
+      # requisição para fora de localhost.
+      - name: Console silencioso (A39)
+        env:
+          CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
+        run: node scripts/console-check.mjs http://127.0.0.1:4173/
+
+  elevacao-ui:
+    name: Elevação UI (axe, visual-regression, performance budget)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.24.0
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Confirmar Chrome pré-instalado no runner
+        run: |
+          command -v google-chrome || command -v chromium || command -v chromium-browser || { echo "Chrome/Chromium não encontrado no runner"; exit 1; }
+
+      - name: Build para elevação UI
+        run: npm run build:web
+      - name: Axe + visual-regression + performance budget
+        env:
+          CHROMIUM_EXECUTABLE: /usr/bin/google-chrome
+        run: npm run test:ui-elevacao
+      - name: Publicar screenshot real em caso de diff visual
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: visual-actual
+          path: tests/visual/actual-*.png
+          retention-days: 7

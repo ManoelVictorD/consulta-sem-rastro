@@ -1,0 +1,160 @@
+# Especialistas por disciplina: Consulta Sem Rastro (ESP-01 a ESP-21)
+
+Parecer de nascimento em 22/12/2026. Um especialista por disciplina, com evidência no repositório. Numeração conferida contra o ROSTER oficial: cada código abaixo é o departamento do ROSTER, sem disciplina inventada. N/A só por superfície inexistente, com o motivo na linha.
+
+| Código | Disciplina | Veredito | Evidência |
+|---|---|---|---|
+| ESP-01 | Produto/requisitos | PASSA | dor do caso BCB e MPPR, método declarado e ressalva do DPO no README, em `docs/PRODUTO.md` e na interface, fonte e validade conferidas com frescor executável |
+| ESP-02 | Arquitetura de software | PASSA | núcleo local puro em `src/lib`, decisão em `docs/architecture.md` e `docs/adr/0001-registro-de-decisoes.md`, quarentena de estado |
+| ESP-03 | UX/UI/design system | PASSA | identidade de sala de monitoramento com tokens em `docs/DESIGN.md`, estados completos, QA visual nos três viewports |
+| ESP-04 | Front-end | PASSA | React tipado, sem HTML interno, CSP restritiva, console silencioso, UI até 500 linhas |
+| ESP-05 | Back-end/API | N/A | sem servidor por desenho: superfície inexistente, núcleo local puro e zero rede |
+| ESP-06 | Dados/BI | PASSA | contagens inteiras, centésimos e pontos-base, dicionário em `docs/DICIONARIO-DE-DADOS.md` e frescor dos limiares |
+| ESP-07 | Mobile/PWA | PASSA | demo web responsiva em tablet e celular sem overflow, safe-area e alvo de toque conferidos; app nativo e PWA instalável N/A em `docs/MOBILE.md`, produto principal é o desktop local |
+| ESP-08 | Desktop | PASSA no gratuito integral; NÃO PASSA só no pago nomeado | Protocolo próprio `consultasemrastroapp://` com fuse de privilégio `file://` desligado provado no binário, permissão negada por padrão, IPC por remetente e esquema (A159) com teste, fuses completos, matriz Windows/macOS/Linux com build e fumaça no CI, updater por Releases com sha512, release com SHA256SUMS + assinatura cosign keyless verificada + SBOM por SO e macOS ad-hoc, tudo aplicado e verificado no scaffold herdado em 2026-12-21 e reconferido neste nascimento; impossível sem pagar, nomeado com fonte em `docs/DESKTOP.md`: Authenticode Windows (certificado pago; rota gratuita SignPath Foundation exige aplicação do mantenedor) e Developer ID + notarização macOS (Apple Developer Program, US$ 99/ano) |
+| ESP-09 | IoT/embarcados | N/A | sem firmware nem hardware: superfície inexistente |
+| ESP-10 | Cloud/DevOps/SRE | PASSA | workflows por SHA com actions.lock, permissões mínimas, timeout, SLO em `docs/SLO.md` e rollback em `docs/ROLLBACK.md` |
+| ESP-11 | Segurança ofensiva | PASSA | fuzz e testes adversariais na suite, canário A49, `docs/TESTE-ADVERSARIO.md` |
+| ESP-12 | Segurança defensiva/AppSec | PASSA | CSP, Zod, parse estrito, frame-buster, ZAP com fail_action e regras documentadas, scanners no CI |
+| ESP-13 | Privacidade/LGPD/governança de IA Aplicada | PASSA | zero rede, cofre local, minimização e `PRIVACY.md` |
+| ESP-14 | QA/testes | PASSA | unidade, componente, fuzz, mutação, visual e axe, matriz em `docs/MATRIZ-TESTES.md` |
+| ESP-15 | Performance | PASSA | budget medido e ratchet executável no CI |
+| ESP-16 | Acessibilidade | PASSA | axe, skip link com âncora para o conteúdo, foco visível, contraste, reduced-motion e teclado em `scripts/teclado-check.mjs` |
+| ESP-17 | Código limpo/higiene | PASSA | lint, typecheck, format-check e pt-BR direto com termo explicado na tela |
+| ESP-18 | Documentação/DX | PASSA | README com screenshot, threat model, matriz, ADR e arsenal |
+| ESP-19 | Release/supply chain | PASSA | lockfile, SBOM, Dependabot com cooldown, Socket e release fechada em `.github/workflows/release.yml` |
+| ESP-20 | Observabilidade/incidente | PASSA | uptime da demo, console silencioso, SLO e resposta a incidente documentada com canal privado |
+| ESP-21 | Dados/ML/IA Aplicada | N/A | sem modelo nem ML real: superfície inexistente |
+
+## Práticas itemizadas ESP-08 a ESP-14 (baseline A127/A128, 2026-12-20)
+
+Veredito prática a prática, aplicável onde a superfície existe e N/A
+só por superfície inexistente, conferido ao vivo nesta passada.
+
+- ESP-08 Desktop: Electron com contextIsolation, sandbox do renderer, nodeIntegration desligado, preload mínimo, instância única e relatório de falha local sem envio (crashReporter com upload desligado, envio só com opt-in futuro) em `electron/main.ts`; arquivo de estado aberto tratado como hostil, validado com Zod no main e quarentena do ilegível; safeStorage é N/A sem segredo local guardado (o estado é log de auditoria em arquivo 0600, sem credencial de acesso); deep link é N/A sem protocolo registrado; fuses do Electron e auto-updater assinado gratuito são elevação nomeada em `docs/DESKTOP.md`, com matriz de build Linux pronta e Windows/macOS como GAP nomeado com dono e prazo.
+- ESP-09 IoT/embarcado: N/A, sem firmware nem hardware: superfície inexistente.
+
+- ESP-10 Cloud/DevOps/SRE: sem servidor próprio nem nuvem paga; IaC,
+  multi-AZ, IAM, cofre de segredo de nuvem, drift e FinOps são N/A por
+  superfície inexistente (custo zero, GitHub Pages e Actions). SLO e
+  orçamento de erro em `docs/SLO.md`, rollback em `docs/ROLLBACK.md`,
+  entrega progressiva com canary de tráfego é N/A sem tráfego próprio:
+  a promoção é o merge com CI verde e o rollback é a release anterior.
+  Game day de resiliência é N/A sem serviço operado; a resiliência
+  provada é a recuperação pela release anterior.
+- ESP-11 Segurança ofensiva: superfície mapeada e ameaças em
+  `THREAT-MODEL.md` (leitura STRIDE por ativo e fronteira), classes
+  IDOR, corrida e exfiltração tratadas conforme a superfície abaixo,
+  red team do próprio produto registrado em `docs/TESTE-ADVERSARIO.md`
+  quando existe e purple team como validação de detecção pelo canário
+  A49 e pelos scanners bloqueantes do CI.
+- ESP-12 AppSec: OWASP SAMM como referência de maturidade; SCA com
+  ferramenta e gate nomeados no CI (Dependabot com cooldown, Socket,
+  Trivy e auditoria do ecossistema), DAST ZAP com `fail_action: true` e
+  `.zap/rules.tsv` só com header impossível no GitHub Pages, lockfile
+  íntegro conferido na instalação do CI, assinatura de artefato pela
+  atestação do workflow de release com SBOM. VEX é N/A sem advisory não
+  aplicável aberto; havendo um, o VEX nasce com ele. Análise de
+  alcançabilidade: CodeQL e Semgrep no código próprio; govulncheck é
+  N/A sem Go. Revisão obrigatória de pull request é N/A sem time: o
+  gate é o CI bloqueante com CODEOWNERS.
+- ESP-14 QA: pirâmide declarada em `docs/MATRIZ-TESTES.md` (muita
+  unidade, integração e adversarial no meio, E2E e visual no topo),
+  flaky zero: quarentena só com dono e prazo escritos na matriz, nunca
+  teste desligado em silêncio; dados de teste isolados, sintéticos e
+  limpos após a rodada; teste exploratório por sessão com charter
+  registrado na matriz quando a superfície de UI muda.
+- ESP-11 (superfície deste repositório): sem conta nem servidor, IDOR e exfiltração por rede são N/A; corrida no arquivo de estado tratada com escrita atômica, temporário O_EXCL 0600 e backup do ilegível antes de sobrescrever.
+- ESP-13 Privacidade/LGPD/governança de IA Aplicada: o log de consultas nunca sai da máquina, identificador mascarado ou com hash por desenho, zero rede no app, base legal, retenção e direitos em `PRIVACY.md`, zero telemetria, sem IA própria nem decisão automatizada sobre pessoa, Shadow AI N/A sem ferramenta de IA no produto.
+
+## Práticas itemizadas ESP-15 a ESP-21 (baseline A129/A130, 2026-12-20)
+
+Veredito prática a prática, aplicável onde a superfície existe e N/A
+só por superfície inexistente, conferido ao vivo nesta passada.
+
+- ESP-15 Performance: aplicado. Orçamento medido no CI e
+  `lighthouserc.json` com LCP até 2,5 s, CLS até 0,1, bloqueio até
+  200 ms e teto de JavaScript e CSS do resumo de recursos.
+  Core Web Vitals de campo medidos no aparelho por
+  `observabilidade-ui.js`, com diagnóstico de INP por Long Animation
+  Frames: quadro acima de 50 ms com bloqueio e script causador.
+  RAIL, CSS crítico, preload, cache e perfil antes de otimizar
+  declarados em `docs/PERFORMANCE.md`; teste de carga com p95 e p99 além do erro em `tests/carga.k6.js`. HTTP/2 ou superior é o
+  do GitHub Pages onde a demonstração mora, sem servidor próprio
+  para declarar; índice de banco e N+1 são N/A sem banco próprio.
+- ESP-16 Acessibilidade: aplicado e verificado. Skip link com âncora
+  real, landmarks, rótulos e regiões vivas nomeados, foco visível,
+  alvo de toque de 44 por 44 px e linguagem simples. Critérios novos
+  da WCAG 2.2 conferidos um a um: foco não obscurecido (2.4.11) sem
+  elemento fixo cobrindo o foco e com margem de rolagem nos alvos,
+  arrastar com alternativa de toque simples (2.5.7) sem gesto de
+  arrastar obrigatório, alvo mínimo (2.5.8) acima do piso interno de
+  44, ajuda consistente (3.2.6) no mesmo lugar em toda tela, entrada
+  redundante evitada (3.3.7) sem pedir de novo o que já foi dado e
+  autenticação acessível (3.3.8) sem teste de memória onde houver
+  entrada. Axe executável e teclado conferidos no CI.
+- ESP-17 Código limpo: aplicado. `.editorconfig` e `.gitattributes`
+  presentes, lint, formato e typecheck reais reprovando no CI,
+  cache e artefato gerado fora do versionamento, conventional
+  commits declarados no `CONTRIBUTING.md`, refatoração protegida por
+  teste de caracterização antes de mexer no comportamento. Knip executável no CI com entradas declaradas em `knip.json`, achado removido ou justificado um a um, com exceções declaradas para axe-core e pngjs, carregados por resolução de caminho no script de elevação visual.
+- ESP-18 Documentação e DX: aplicado. README com o que é, por que,
+  como usar e captura da interface; `CONTRIBUTING.md`,
+  `CODE_OF_CONDUCT.md`, templates de issue e de pull request,
+  `CHANGELOG.md` no formato Keep a Changelog e `SUPPORT.md`.
+  Documentação nos quatro modos do Diátaxis declarada em
+  `docs/DOCUMENTACAO.md`, exemplo executável como está escrito,
+  link relativo quebrado zero conferido por ferramenta no CI e
+  onboarding pelo caminho do README em minutos. Documentação
+  versionada separada é N/A sem versão pública paralela: o documento
+  acompanha a release.
+- ESP-19 Release e supply chain: aplicado. Tag SemVer com release e
+  notas por versão, SBOM anexado e atestação de proveniência do
+  workflow de release. Canal estável e de prévia declarados em
+  `docs/RELEASE.md`, com verificação da atestação por quem consome
+  em `scripts/verificar-atestacao.sh`, identidade do assinante
+  conferida e caminho offline com bundle registrado.
+- ESP-20 Observabilidade: aplicado. Fronteira de erro acessível na
+  interface por `observabilidade-ui.js`, sem vazar dado pessoal.
+  Runbook em `docs/RUNBOOK.md` com sinais, recuperação, postmortem
+  sem culpa, painel de operação e custo de observabilidade zero
+  declarado. Alerta de uptime que fecha só na recuperação e alerta
+  por taxa de queima do orçamento de erro em janelas múltiplas no
+  runbook e em `docs/SLO.md`, com calculadora executável. Métricas
+  RED em serviço e USE em recurso declaradas por superfície no
+  runbook; tracing distribuído é N/A sem serviço próprio em rede e
+  log estruturado vale onde há serviço, sem dado pessoal.
+- ESP-21 Dados, ML e IA Aplicada: N/A justificado: sem modelo de ML ou IA e sem conjunto de dados publicado; valores digitados pela pessoa, conferidos localmente, sem base publicada. Veredito determinístico auditável dispensa cartão de modelo, e a avaliação humana amostral vale para mudança de regra, registrada no cartão de dados quando houver conjunto.
+
+## Passada ESP-08 em 2026-12-21 (frente D, especialistas ESP-08 a ESP-14)
+
+Aplicado no commit desta passada, que é o novo HEAD ao publicar:
+permissão de plataforma negada por padrão com nenhuma permissão
+necessária nomeada; validação do remetente de todo canal IPC
+(quadro principal, URL própria exata, janela principal, argumento
+por esquema) com teste automatizado chamando o canal de origem
+estranha, de quadro embutido e com argumento fora do esquema;
+fuses do Electron no empacotamento pelo electron-builder;
+atualização pelo electron-updater nas Releases do GitHub, com o
+workflow de release publicando AppImage, deb, latest-linux.yml e
+SBOM. Segue aberto nomeado, sem fingir: assinatura de código (não
+há certificado; no Linux o AppImage confere o sha512 do
+latest-linux.yml por HTTPS e o deb é manual) e alvo e matriz
+Windows/macOS no CI. Detalhe e prova em `docs/DESKTOP.md`.
+
+## Correção de rótulo em 2026-12-21 (verificação cética independente)
+
+O veredito ESP-08 sai de "PASSA com abertos nomeados" para PARCIAL: permissão e IPC estão aplicados e verificados, mas assinatura de código, matriz Windows/macOS e o privilégio extra de `file://` são núcleo de desktop e seguem abertos nomeados na linha do ESP-08 acima, com dono (passadas ESP-08 dos especialistas) e prazo (2026-12-28). Nenhum código foi alterado nesta correção, só o rótulo honesto.
+
+## Resolução integral ESP-08 em 2026-12-21
+
+Ordem de Manoel: tudo integral, nada pela metade, gratuito sempre.
+Fechado nesta passada: interface por protocolo próprio
+`consultasemrastroapp://` com o fuse de privilégio extra de `file://`
+desligado e provado no binário empacotado nos 3 SOs, matriz
+Windows/macOS/Linux de build e fumaça no CI, alvos NSIS/portable,
+dmg/zip e AppImage/deb, release com SHA256SUMS, assinatura cosign
+keyless verificada, SBOM por SO e proveniência, macOS com
+assinatura ad-hoc. O que resta é só o impossível sem pagar,
+nomeado com fonte em `docs/DESKTOP.md`: Authenticode e
+notarização. Sem prazo escondido e sem PARCIAL disfarçado.
