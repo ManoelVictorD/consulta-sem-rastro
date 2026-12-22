@@ -12,7 +12,7 @@ Tokens versionados em `src/index.css`:
 | `--fundo` | `#f4efe6` | papel pautado claro da sala de monitoramento |
 | `--quadro` | `#4b2e83` | violeta de tinta de carimbo: cabeçalho, títulos, ação |
 | `--marcador` | `#c73e3a` | coral de alerta: dia em foco, hora fora do expediente, foco |
-| `--parcial` | `#b97a1c` | ocre do retorno parcial e da atenção |
+| `--parcial` | `#96650f` | ocre do retorno parcial e da atenção |
 | `--regime-b` | `#1f7a5c` | verde de credencial dentro do padrão |
 | `--alerta` | `#b3261e` | desvio grave, retorno integral e parâmetro vencido |
 
