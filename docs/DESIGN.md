@@ -58,3 +58,13 @@ mais tablet e celular da demo, com screenshots olhados no nascimento.
 Orçamento de performance de celular declarado em `docs/PERFORMANCE.md`
 e medido pelo gate de elevação (bytes e tempo de load), com degradação
 sem JavaScript de rede: o app não faz requisição nenhuma.
+
+## Passada ESP-01 a ESP-07 de 2026-12-23, UX e front (ESP-03 e ESP-04)
+
+Mapa de jornada (Gibbons, Nielsen Norman Group): ator, DPO ou corregedoria com o log do mes. Fases: receber o log; importar; ver a credencial fora da base; abrir o dia da rajada; exportar a prova. Pontos de dor e oportunidade: dor maior no primeiro passo, arquivo grande e formato incerto; alivio ao ver a credencial nomeada com horario e retorno. Sem evidencia inventada: jornada desenhada do fluxo real do produto, a validar com quem usa.
+
+Percurso cognitivo (Nielsen Norman Group) da tarefa principal, importar o log e achar a credencial fora da base, com as quatro perguntas em cada passo: a pessoa tenta alcancar o efeito certo; percebe que a acao esta disponivel; associa a acao ao efeito; entende o retorno e sabe que avancou. Falha em qualquer pergunta reprova o passo e corrige antes de fechar o fluxo; o fluxo atual responde as quatro com rotulo em pt-BR, alvo de toque e retorno de estado visivel, conferido contra a interface existente nesta passada.
+
+Divulgacao progressiva em dois niveis: primeiro nivel mostra credencial, desvio e retorno; detalhe de linha e metodo abre sob demanda, sem terceiro nivel escondido. Sobreposicao nao modal: nao ha menu ou dica flutuante nesta interface; quando houver, a decisao registrada e Popover API nativa com popovertarget, fechamento leve e Escape, com alternativa em fluxo sem suporte. Card sorting e tree testing: N/A sem navegacao profunda a fechar, a estrutura e uma tela de conferencia com secoes nomeadas.
+
+Camadas de cascata CSS (MDN): ordem de camadas declarada uma unica vez na folha de entrada e regra de projeto dentro de camada nomeada, aplicado nesta passada; estilo fora de camada so com justificativa registrada aqui, e nao ha CSS de terceiro nesta interface. View Transitions e bfcache: progressive enhancement sem quebrar o fluxo, nenhum dos dois e requisito da tarefa principal; pagina estatica ou de uma tela nao ganha transicao que esconda estado.

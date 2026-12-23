@@ -1,3 +1,5 @@
+@layer app;
+@layer app {
 /* Consulta Sem Rastro: sala de monitoramento em papel pautado.
    Violeta profundo de tinta de carimbo, coral de alerta e pergaminho
    claro; a trilha de dias e o relogio de 24 horas sao a peca central.
@@ -263,3 +265,4 @@ button.dia-barra.selecionado .dia-preenchimento { background: var(--marcador); }
 .selo.integral { background: var(--alerta); }
 .selo.parcial { background: var(--parcial); }
 .selo.vazio { background: var(--quadro-suave); }
+}

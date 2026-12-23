@@ -1,5 +1,9 @@
 # Changelog
 
+## Nao lancado (2026-12-23)
+
+- passada ESP-01 a ESP-07: OST, Kano hipotese, CD3, contextos, jornada, percurso cognitivo, camadas CSS, dados e mobile decididos.
+
 Formato baseado em Keep a Changelog e versionamento SemVer. Mudança sem registro aqui é defeito.
 
 ## [Não lançado]

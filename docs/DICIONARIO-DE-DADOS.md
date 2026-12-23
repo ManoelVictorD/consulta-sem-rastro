@@ -21,3 +21,9 @@ Contagens sempre inteiras, múltiplo em centésimos inteiros e fração
 em pontos-base: nenhum float de percentual no cálculo ou no estado.
 Linha de base de cada credencial é a mediana das contagens diárias
 dos dias ativos, regra declarada na tela e no relatório.
+
+## Passada ESP-01 a ESP-07 de 2026-12-23, dados (ESP-06)
+
+Grao declarado: uma linha por consulta importada e uma linha por credencial e dia no resumo. Camada semantica: desvio, rajada e retorno integral tem definicao unica neste dicionario e todo consumo, tela e exportacao, le dessa definicao sem recalculo divergente. Dimensao de variacao lenta tipo 2: N/A por superficie inexistente, nao ha dimensao historica versionada nem armazem analitico; o historico e o proprio log importado, imutavel na analise.
+
+Contrato de dados: campo novo ou renomeado atualiza este dicionario e o teste de contrato na mesma passada; divergencia entre dado e definicao reprova no CI onde ha suite de contrato.
