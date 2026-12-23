@@ -32,7 +32,8 @@ function CampoInteiro(props: {
     <div className="campo">
       <label htmlFor={props.id}>{props.rotulo}</label>
       <input id={props.id} inputMode="numeric" value={texto}
-        aria-invalid={invalido} aria-describedby={idAjuda}
+        aria-invalid={invalido}
+        aria-describedby={invalido || props.ajuda ? idAjuda : undefined}
         onChange={(e) => { setTexto(e.target.value); setInvalido(false); }}
         onBlur={() => {
           const v = Number(texto);
@@ -45,11 +46,13 @@ function CampoInteiro(props: {
             setInvalido(true);
           }
         }} />
-      <small id={idAjuda}>
-        {invalido
-          ? `Valor inválido: informe um número inteiro de ${props.minimo} a ${props.maximo}, por exemplo ${props.valor}. O valor anterior continua valendo.`
-          : props.ajuda}
-      </small>
+      {invalido || props.ajuda ? (
+        <small id={idAjuda}>
+          {invalido
+            ? `Valor inválido: informe um número inteiro de ${props.minimo} a ${props.maximo}, por exemplo ${props.valor}. O valor anterior continua valendo.`
+            : props.ajuda}
+        </small>
+      ) : null}
     </div>
   );
 }
