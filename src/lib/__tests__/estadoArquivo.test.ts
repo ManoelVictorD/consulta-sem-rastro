@@ -107,6 +107,16 @@ describe('integração IPC real (camada 3)', () => {
     expect(main).toContain('salvarEstadoArquivo(caminhoEstado(), estado)');
   });
 
+  it('particao de sessao em memoria, sem sessao padrao (ESP-08)', () => {
+    const main = lerTexto('electron/main.ts');
+    expect(main).toContain("session.fromPartition(PARTICAO_SESSAO)");
+    expect(main).toContain("partition: PARTICAO_SESSAO");
+    expect(main).toContain('clearStorageData');
+    expect(main).toContain('clearCache');
+    expect(main).not.toContain('defaultSession');
+    expect(main).not.toContain('persist:');
+  });
+
   it('arquivo ausente carrega null e salvar cria sem temporário residual', () => {
     expect(carregarEstadoArquivo(caminho)).toBeNull();
     expect(lerEstadoBruto(caminho)).toBeNull();

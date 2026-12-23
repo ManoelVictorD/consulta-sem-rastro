@@ -79,3 +79,15 @@ pago está nomeado no fim, com a fonte, sem fingimento.
   https://developer.apple.com/programs/enroll/ ), para emitir o
   certificado Developer ID e notarizar. Sem isso não há
   notarização; vale a assinatura ad-hoc descrita acima.
+
+## Particao de sessao em memoria (ESP-08, 2026-12-23)
+
+A janela usa particao de sessao propria e em memoria
+(`consulta-sem-rastro-memoria`, sem prefixo persistente), nunca a
+sessao padrao: cookie, cache e armazenamento web nao sobrevivem ao
+fechamento, e `clearStorageData` com `clearCache` limpam a particao
+ao fechar a ultima janela. Permissoes negadas por padrao e cabecalhos
+de seguranca sao registrados nessa sessao. O estado do produto segue
+sendo o JSON 0600 gravado pelo IPC validado. Fonte do criterio:
+documentacao oficial do Electron, session, fromPartition e
+clearStorageData, inserido no catalogo em 2026-12-22.

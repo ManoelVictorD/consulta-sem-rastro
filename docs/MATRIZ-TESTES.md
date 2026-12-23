@@ -56,3 +56,13 @@ AUD-01 a AUD-09 (`docs/AUDITORIA-NASCIMENTO.md`).
 Lacuna conhecida nunca é conformidade: ou fecha com evidência real
 na mesma passada, ou fica nomeada com dono e prazo nesta matriz.
 
+## Confirmacao e regressao apos correcao (ESP-14, 2026-12-23)
+
+Criterio do catalogo inserido em 2026-12-22. Fonte: ISTQB Certified
+Tester Foundation Level Syllabus v4.0, secao 2.2.3. Toda correcao de
+defeito reexecuta o caso que falhou nas mesmas condicoes, provando a
+correcao, e roda a regressao por analise de impacto do entorno
+afetado, provando que a mudanca nao quebrou o resto. O caso que
+provou a correcao fica guardado na suite, nunca so no relatorio.
+Conferencia desta passada: nenhum GAP aberto real nesta matriz; cada
+camada tem teste com comando ou N/A por superficie inexistente.

@@ -38,15 +38,27 @@ function senderEsperado(): unknown {
 // passam para permissão nomeada acima, no quadro principal e na URL
 // própria. Todo o resto, inclusive origem estranha e quadro embutido,
 // recebe não.
+// Particao de sessao propria e em memoria (ESP-08, catalogo
+// 2026-12-22): a janela nao usa a sessao padrao nem persiste cookie,
+// cache ou armazenamento web entre aberturas. O estado do produto e o
+// JSON 0600 gravado pelo IPC, nao armazenamento do navegador. Sem
+// conta nem conteudo nao confiavel, particao persistente nomeada seria
+// superficie a mais; ao fechar, o armazenamento da particao e limpo.
+const PARTICAO_SESSAO = 'consulta-sem-rastro-memoria';
+
+function sessaoDoApp() {
+  return session.fromPartition(PARTICAO_SESSAO);
+}
+
 function registrarPermissoesNegadasPorPadrao(): void {
-  session.defaultSession.setPermissionRequestHandler((_webContents, permissao, callback, detalhes) => {
+  sessaoDoApp().setPermissionRequestHandler((_webContents, permissao, callback, detalhes) => {
     callback(
       permissaoConcedida(permissao, PERMISSOES_NECESSARIAS)
       && detalhes.isMainFrame
       && urlSemFragmento(detalhes.requestingUrl) === urlPropria(),
     );
   });
-  session.defaultSession.setPermissionCheckHandler((_webContents, permissao, _origem, detalhes) => (
+  sessaoDoApp().setPermissionCheckHandler((_webContents, permissao, _origem, detalhes) => (
     permissaoConcedida(permissao, PERMISSOES_NECESSARIAS)
     && detalhes.isMainFrame
     && urlSemFragmento(detalhes.requestingUrl ?? '') === urlPropria()
@@ -87,6 +99,7 @@ function criarJanela(): void {
       preload: join(__dirname, 'preload.js'),
       contextIsolation: true, nodeIntegration: false, sandbox: true,
       webSecurity: true, allowRunningInsecureContent: false,
+      partition: PARTICAO_SESSAO,
     },
   });
   // A janela criada é a principal: só o webContents dela chama IPC.
@@ -122,7 +135,7 @@ registrarEsquemaApp();
 app.whenReady().then(() => {
   instalarProtocoloApp();
   registrarPermissoesNegadasPorPadrao();
-  session.defaultSession.webRequest.onHeadersReceived((detalhes, callback) => {
+  sessaoDoApp().webRequest.onHeadersReceived((detalhes, callback) => {
     callback({
       responseHeaders: {
         ...detalhes.responseHeaders,
@@ -163,4 +176,8 @@ app.whenReady().then(() => {
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) criarJanela(); });
 });
 
-app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+app.on('window-all-closed', () => {
+  void sessaoDoApp().clearStorageData().catch(() => undefined);
+  void sessaoDoApp().clearCache().catch(() => undefined);
+  if (process.platform !== 'darwin') app.quit();
+});
