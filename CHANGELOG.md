@@ -8,6 +8,7 @@
 Formato baseado em Keep a Changelog e versionamento SemVer. Mudança sem registro aqui é defeito.
 
 ## [Não lançado]
+- passada ESP-15 a ESP-21 de 2026-12-23 (16:30, frente lote): matriz re-verificada em docs/ESPECIALISTAS.md, sugestão de correção WCAG 3.3.3 aplicada onde havia formulário real.
 
 - Fechamento das sete lacunas da matriz de testes nomeadas no
   nascimento, com evidência real: persistência do estado extraída

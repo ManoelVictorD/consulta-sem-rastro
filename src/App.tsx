@@ -26,17 +26,30 @@ function CampoInteiro(props: {
   aoMudar: (valor: number) => void; id: string; ajuda?: string;
 }) {
   const [texto, setTexto] = useState(String(props.valor));
+  const [invalido, setInvalido] = useState(false);
+  const idAjuda = `${props.id}-ajuda`;
   return (
     <div className="campo">
       <label htmlFor={props.id}>{props.rotulo}</label>
       <input id={props.id} inputMode="numeric" value={texto}
-        onChange={(e) => setTexto(e.target.value)}
+        aria-invalid={invalido} aria-describedby={idAjuda}
+        onChange={(e) => { setTexto(e.target.value); setInvalido(false); }}
         onBlur={() => {
           const v = Number(texto);
-          if (Number.isInteger(v) && v >= props.minimo && v <= props.maximo) props.aoMudar(v);
-          else setTexto(String(props.valor));
+          if (Number.isInteger(v) && v >= props.minimo && v <= props.maximo) {
+            setInvalido(false);
+            props.aoMudar(v);
+          } else {
+            // WCAG 3.3.3: sugestao de correcao conhecida junto do campo,
+            // sem reverter o texto em silencio.
+            setInvalido(true);
+          }
         }} />
-      {props.ajuda ? <small>{props.ajuda}</small> : null}
+      <small id={idAjuda}>
+        {invalido
+          ? `Valor inválido: informe um número inteiro de ${props.minimo} a ${props.maximo}, por exemplo ${props.valor}. O valor anterior continua valendo.`
+          : props.ajuda}
+      </small>
     </div>
   );
 }
