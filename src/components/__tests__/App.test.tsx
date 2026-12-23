@@ -113,13 +113,21 @@ describe('App Consulta Sem Rastro', () => {
     fireEvent.change(responsaveis[0], { target: { value: 'DPO' } });
     expect(screen.getAllByPlaceholderText('Responsável')[0]).toHaveValue('DPO');
   });
-  it('campo inválido reverte e parâmetros vencidos avisam', async () => {
+  it('campo inválido sugere correção sem aplicar e parâmetros vencidos avisam', async () => {
     render(<App />);
     await waitFor(() => expect(screen.getByLabelText('Órgão ou empresa')).toBeInTheDocument());
     const multiplo = screen.getByLabelText(/Múltiplo de desvio/);
     fireEvent.change(multiplo, { target: { value: '99999' } });
     fireEvent.blur(multiplo);
-    expect(screen.getByLabelText(/Múltiplo de desvio/)).toHaveValue('300');
+    // WCAG 3.3.3: o texto inválido fica visível com sugestão de correção
+    // conhecida e o valor anterior (300) continua valendo, sem aplicar 99999.
+    expect(screen.getByLabelText(/Múltiplo de desvio/)).toHaveValue('99999');
+    expect(screen.getByLabelText(/Múltiplo de desvio/)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText(/Valor inválido: informe um número inteiro de 100 a 5000, por exemplo 300\. O valor anterior continua valendo\./)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Múltiplo de desvio/), { target: { value: '250' } });
+    fireEvent.blur(screen.getByLabelText(/Múltiplo de desvio/));
+    await waitFor(() => expect(screen.getByLabelText(/Múltiplo de desvio/)).toHaveValue('250'));
+    expect(screen.queryByText(/Valor inválido/)).not.toBeInTheDocument();
     const vencido = estadoExemplo();
     vencido.parametros.validade = '2020-01-01';
     const json = screen.getByLabelText('Estado em JSON');
