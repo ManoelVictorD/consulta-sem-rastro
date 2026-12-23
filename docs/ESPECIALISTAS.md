@@ -240,3 +240,7 @@ no goal do programa.
   prova; a proveniência existente é a atestação do GitHub.
 - ESP-20 Observabilidade e incidente: PASSA: `docs/RUNBOOK.md` específico, `docs/SLO.md`, workflow de uptime e plano de incidente conferidos. Profiling contínuo da fila A167 é N/A por superfície inexistente: sem serviço de longa duração operado continuamente.
 - ESP-21 Dados, ML e IA Aplicada: N/A justificado: sem modelo treinado e sem conjunto de dados publicado; regra determinística local. Divisão treino e teste da fila A167 é N/A por superfície inexistente.
+
+## ESP-20 Observabilidade e incidente: correção pós-re-auditoria de 2026-12-23
+
+- Veredito ESP-20: PASSA nesta correção. A re-auditoria da passada de 2026-12-23 16:30 reprovou `docs/RUNBOOK.md` por similaridade de molde com runbooks de outros repositórios. O documento foi reescrito específico deste serviço: runbook reescrito sobre importar log de consultas sem nada sair da máquina, com diagnóstico de desvio por credencial. Temas de subida, saúde, diagnóstico, rollback e escalação presentes, com comandos reais do repositório.

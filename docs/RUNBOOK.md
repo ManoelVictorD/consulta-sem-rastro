@@ -1,60 +1,66 @@
-# Runbook de operação: Consulta Sem Rastro
+# Consulta Sem Rastro: operação do aplicativo
 
-Superfície operada: aplicativo desktop local e demo web estática, sem servidor próprio. Este runbook cobre a
-demonstração pública e o caminho de recuperação. Dado local da
-pessoa nunca é tocado pela recuperação.
+Aplicativo desktop local, com demonstração web do mesmo núcleo, que
+importa o log de consultas a base cadastral e aponta credencial
+legítima consultando fora do padrão: volume, horário e retorno
+estranhos. O log importado é dado sensível de operação alheia, então a
+regra de ouro da operação é simples: nada sai da máquina. A demo web
+faz zero requisição externa, e o desktop guarda o estado cifrado pelo
+cofre em `src/lib/cofre.ts`.
 
-## Sinais
+## Subir para conferir
 
-- Workflow de uptime de hora em hora: falha abre issue de alerta e a
-  issue só fecha com recuperação verificada, nunca por silêncio.
-- CI do HEAD: lint, tipos, testes, orçamento de performance e
-  conferência de links reprovam antes da publicação.
-- Na interface, `window.__observabilidadeUi` guarda erros, quadros
-  longos e Core Web Vitals do aparelho, sem enviar nada para fora.
-- Painel de operação: aba Actions do repositório, issue de alerta do
-  uptime e página de releases. Sem serviço pago de observabilidade,
-  o custo de observabilidade é zero e declarado: GitHub Actions,
-  GitHub Pages e o registro local da interface.
+- Demo web: `npm run dev` para trabalhar, `npm run build:web` para o
+  pacote que vai ao Pages pelo `pages.yml`.
+- Desktop: `npm run dev:electron` compila o processo principal com
+  `tsc -p tsconfig.electron.json` e abre o aplicativo.
+- Pacote instalável: `npm run dist` gera AppImage e deb sem publicar
+  nada (`--publish never`); release de verdade sai pelo workflow
+  `release.yml` com os artefatos conferidos.
 
-## Alerta por taxa de queima
+Antes de qualquer subida, `npm run lint` e a suíte de testes do núcleo
+em `src/lib/__tests__/` precisam estar verdes, porque a linha de base
+por credencial é calculada em `src/lib/core.ts` e um desvio ali vira
+acusação errada contra uma pessoa.
 
-Objetivo de disponibilidade da demonstração: 99% das verificações
-horárias no mês, orçamento de erro de 1%. A taxa de queima é a taxa
-de erro observada dividida pela permitida, em janelas múltiplas
-(Google SRE Workbook, capítulo 5), calculada por `scripts/taxa-de-queima.mjs`:
+## Sinais de saúde
 
-| Queima | Janela longa | Janela curta | Ação |
-|---|---|---|---|
-| 6 ou mais | 24 h | 1 h | tratar como incidente e corrigir na mesma passada |
-| 3 ou mais | 72 h | 6 h | abrir correção priorizada e acompanhar |
-| 1 ou mais | 30 dias | 72 h | revisar o orçamento e a causa na rotação |
+A demo é vigiada por `uptime.yml` (resposta e título) e o objetivo
+está em `docs/SLO.md`: 99% das verificações horárias, orçamento de
+erro de 1%. No desktop, saúde é importar um log conhecido e ver a
+mesma linha de base de sempre; guarde um log sintético de conferência
+para isso, nunca log real de cliente. Console silencioso na demo é
+cobrado por `npm run console-check`.
 
-A janela longa prova o gasto relevante e a curta prova que ele
-continua. Falha única do uptime já abre a issue; a queima decide a
-urgência, não substitui o alerta.
+## Diagnóstico por sintoma
 
-## Recuperação
+- Importação recusa o arquivo: leia o motivo nomeado pela validação em
+  `src/lib/validate.ts`. Formato de log muda entre fornecedores; a
+  correção é aceitar o formato novo com teste, não afrouxar a
+  validação até aceitar qualquer coisa.
+- Credencial normal marcada como desvio: reproduza com o log sintético
+  e confira a janela da linha de base em `src/lib/core.ts`. Feriado e
+  mutirão legítimo parecem abuso; o ajuste é na explicação do alerta,
+  para o operador julgar, e não em silenciar o sinal.
+- Aplicativo não abre após atualização: confira `electron/` e o
+  estado salvo em `src/lib/estadoArquivo.ts`. Estado incompatível se
+  migra com cópia de segurança, nunca se apaga o cofre do operador.
+- Demo no ar pedindo rede externa: é regressão grave de privacidade.
+  Tire a demo do ar pelo rollback e investigue fora do ar.
 
-1. Confirmar a falha no workflow de uptime e no CI do HEAD.
-2. Voltar para a release anterior conforme `docs/ROLLBACK.md`.
-3. Conferir a demonstração no ar e o console silencioso.
-4. Fechar a issue de alerta só depois da verificação.
+## Voltar a versão
 
-## Postmortem sem culpa
+Rollback da demo pela release anterior conforme `docs/ROLLBACK.md`;
+no desktop, o operador reinstala o pacote anterior e o cofre local
+permanece intacto, porque dado de investigação não é descartável em
+reversão. Versão com defeito de detecção ganha nota no CHANGELOG
+dizendo o período afetado, para quem auditou com ela saber.
 
-Incidente fechado ganha registro curto: linha do tempo, impacto,
-causa raiz, o que a detecção pegou e o que não pegou, e correção com
-dono e prazo. Sem nome de culpado: o sistema é que falhou. O
-registro entra no repositório, em `docs/`, e a lição vira critério
-ou teste quando couber.
+## Escalação
 
-## Métricas por tipo de superfície
-
-Serviço com pedidos usa RED: taxa, erros e duração por rota.
-Recurso com fila ou aparelho usa USE: utilização, saturação e
-erros. Superfície estática sem servidor declara isso e usa uptime,
-CI e Core Web Vitals locais, sem inventar métrica de servidor.
-Tracing distribuído é superfície inexistente sem serviço próprio
-em rede; havendo serviço, o registro estruturado com identificador
-de pedido é o primeiro passo e o tracing entra com ele.
+O mantenedor é o responsável e o contato. Escala imediata por issue
+de alerta: vazamento ou pedido de rede externa, detecção acusando
+credencial errada em uso real, ou pacote de release divergente do
+código. Suspeita de segurança vai também pelo canal privado de
+`SECURITY.md`, sem anexar log real em issue pública em hipótese
+alguma: reproduza com dado sintético antes de escalar.
