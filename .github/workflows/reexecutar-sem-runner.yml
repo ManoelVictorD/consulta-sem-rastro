@@ -1,0 +1,62 @@
+# Reexecução automática de job que nunca teve runner alocado.
+#
+# Em 2026-12-25 o job Pacote Electron (macos-latest) do HEAD 3682c04 foi
+# cancelado sem nenhum step: escassez de Macs arm64 hospedados no
+# GitHub, com a anotação oficial "not acquired by Runner of type
+# hosted". Todos os demais jobs do CI passaram. Trocar o rótulo para
+# Intel perderia a prova arm64 do pacote, da fumaça e dos fuses, e
+# continue-on-error mascararia o gate. A correção é reexecutar só os
+# jobs falhos, com discriminador estrito em
+# scripts/reexecutar-ci-sem-runner.sh: job cancelado, runner_id 0,
+# zero steps, anotação oficial presente, nenhum job com failure real
+# no run e teto de 6 tentativas.
+#
+# Segurança do gatilho: este workflow não faz checkout de código de
+# pull request nem executa conteúdo do run disparador. O checkout é o
+# da branch padrão (contexto de workflow_run), com credencial não
+# persistida, só para ler o script versionado na main. Dados do evento
+# chegam ao script apenas por variáveis de ambiente validadas. Run de
+# pull request nunca é elegível.
+name: Reexecutar CI sem runner
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] sem checkout de código de PR, sem executar conteúdo do run disparador, evento só por env validado e run de PR nunca elegível
+    workflows: [CI, release]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: reexecutar-sem-runner-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  reexecutar:
+    name: Reexecutar job sem runner alocado
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event == 'push' &&
+      ((github.event.workflow_run.name == 'CI' && github.event.workflow_run.head_branch == 'main') ||
+      (github.event.workflow_run.name == 'release' && startsWith(github.event.workflow_run.head_branch, 'v')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write # só para pedir a reexecução dos jobs falhos
+      checks: read # só para ler as anotações do job cancelado
+      contents: read # só para o checkout da branch padrão
+    steps:
+      - name: Checkout da branch padrão
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Discriminar a causa e reexecutar se for escassez de runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          EVENT_NAME: ${{ github.event.workflow_run.event }}
+        run: bash scripts/reexecutar-ci-sem-runner.sh

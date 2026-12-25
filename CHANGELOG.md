@@ -8,6 +8,12 @@
 Formato baseado em Keep a Changelog e versionamento SemVer. Mudança sem registro aqui é defeito.
 
 ## [Não lançado]
+- CI: job cancelado sem runner alocado pela escassez de Macs arm64 do
+  GitHub (HEAD 3682c04, 2026-12-25) passa a ser reexecutado
+  automaticamente pelo workflow `reexecutar-sem-runner.yml`, só com
+  anotação oficial comprovada, sem failure real no run e com teto de
+  6 tentativas. Pacote, fumaça e fuses seguem integrais no gate, sem
+  continue-on-error e sem trocar a prova arm64 por Intel.
 - passada ESP-15 a ESP-21 de 2026-12-23 (16:30, frente lote): matriz re-verificada em docs/ESPECIALISTAS.md, sugestão de correção WCAG 3.3.3 aplicada onde havia formulário real.
 
 - Fechamento das sete lacunas da matriz de testes nomeadas no

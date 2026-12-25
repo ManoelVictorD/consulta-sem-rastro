@@ -57,6 +57,8 @@ jobs:
         run: npm run knip
       - name: Links relativos da documentação
         run: npm run links
+      - name: Reexecução de job sem runner (teste do discriminador)
+        run: bash tests/reexecutar-ci-sem-runner.test.sh
 
       - name: Typecheck
         run: npm run typecheck
