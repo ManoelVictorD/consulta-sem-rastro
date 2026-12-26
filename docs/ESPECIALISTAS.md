@@ -244,3 +244,26 @@ no goal do programa.
 ## ESP-20 Observabilidade e incidente: correção pós-re-auditoria de 2026-12-23
 
 - Veredito ESP-20: PASSA nesta correção. A re-auditoria da passada de 2026-12-23 16:30 reprovou `docs/RUNBOOK.md` por similaridade de molde com runbooks de outros repositórios. O documento foi reescrito específico deste serviço: runbook reescrito sobre importar log de consultas sem nada sair da máquina, com diagnóstico de desvio por credencial. Temas de subida, saúde, diagnóstico, rollback e escalação presentes, com comandos reais do repositório.
+
+## Passada ESP-08 a ESP-14 de 2026-12-26 (baseline A179)
+
+Revisão por tipo de mudança (ESP-12, SSDF PW.7): limiar ou sinal de
+desvio pede leitura humana com log sintético de cada situação e
+teste no núcleo; IPC ou processo main pede leitura da diferença e
+teste de segurança do IPC; dependência pede auditoria. Automatizado
+no CI: eslint, design-lint, knip, links, typecheck, cobertura
+vitest, build do Electron para três sistemas, gitleaks, Trivy,
+scorecard e ZAP na demonstração. Triagem desta passada: faltava a
+recusa explícita de erro de certificado no main, aplicada com teste
+que trava a regressão; orçamento sem consequência, corrigido;
+registro do art. 37 sem nomear log, identificador mascarado e JSON
+0600, criado.
+
+Vereditos: ESP-08 PASSA, desktop Electron com recusa de erro de
+certificado TLS aplicada em electron/main.ts, sem aceitar
+certificate-error e sem ignore-certificate-errors. ESP-09 N/A, sem
+firmware nem dispositivo. ESP-10 PASSA, consequência em docs/SLO.md.
+ESP-11 N/A, aplicativo desktop local e demonstração estática, sem
+servidor próprio. ESP-12 PASSA, decisão acima. ESP-13 PASSA,
+registro no PRIVACY.md. ESP-14 PASSA, teste de transição de situação
+da credencial.

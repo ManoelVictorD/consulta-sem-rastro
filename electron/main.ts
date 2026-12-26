@@ -130,6 +130,15 @@ if (!app.requestSingleInstanceLock()) {
 // usuário, upload desligado. Envio futuro só com opt-in explícito.
 crashReporter.start({ uploadToServer: false });
 
+// Erro de certificado TLS é sempre recusado (ESP-08, 2026-12-26):
+// a única rede do app empacotado é a checagem de atualização por
+// HTTPS, e certificado inválido ali significa interceptação ou
+// servidor errado. Nunca aceitar, nunca ignorar: callback(false)
+// mantém a recusa padrão de forma explícita e auditável.
+app.on('certificate-error', (_evento, _webContents, _url, _erro, _certificado, callback) => {
+  callback(false);
+});
+
 registrarEsquemaApp();
 
 app.whenReady().then(() => {
