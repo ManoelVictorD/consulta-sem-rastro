@@ -247,23 +247,61 @@ no goal do programa.
 
 ## Passada ESP-08 a ESP-14 de 2026-12-26 (baseline A179)
 
-Revisão por tipo de mudança (ESP-12, SSDF PW.7): limiar ou sinal de
-desvio pede leitura humana com log sintético de cada situação e
-teste no núcleo; IPC ou processo main pede leitura da diferença e
-teste de segurança do IPC; dependência pede auditoria. Automatizado
-no CI: eslint, design-lint, knip, links, typecheck, cobertura
-vitest, build do Electron para três sistemas, gitleaks, Trivy,
-scorecard e ZAP na demonstração. Triagem desta passada: faltava a
-recusa explícita de erro de certificado no main, aplicada com teste
-que trava a regressão; orçamento sem consequência, corrigido;
-registro do art. 37 sem nomear log, identificador mascarado e JSON
-0600, criado.
+A pergunta que guiou esta passada foi própria deste produto: quando a
+credencial é legítima e o abuso só aparece no volume de consultas a
+base cadastral, a triagem continua enxergando o desvio sem o log sair
+da máquina de quem audita? A resposta foi conferida no núcleo, em
+src/lib/core.ts, onde cada sinal tem limiar e pontuação declarados:
 
-Vereditos: ESP-08 PASSA, desktop Electron com recusa de erro de
-certificado TLS aplicada em electron/main.ts, sem aceitar
-certificate-error e sem ignore-certificate-errors. ESP-09 N/A, sem
-firmware nem dispositivo. ESP-10 PASSA, consequência em docs/SLO.md.
-ESP-11 N/A, aplicativo desktop local e demonstração estática, sem
-servidor próprio. ESP-12 PASSA, decisão acima. ESP-13 PASSA,
-registro no PRIVACY.md. ESP-14 PASSA, teste de transição de situação
-da credencial.
+| Sinal | Disparo nos parâmetros padrão | Pontos |
+| --- | --- | --- |
+| desvio-volume | pico do dia de pelo menos 3 vezes a linha de base, com 20 consultas ou mais no pico | 35 |
+| teto-dia | pico acima de 300 consultas num único dia | 20 |
+| fora-horario | 20% ou mais fora do expediente das 7h às 19h, com 10 consultas ou mais fora | 20 |
+| varredura-vazias | metade ou mais de retornos vazios, com total de 50 consultas ou mais | 15 |
+| retorno-integral-alto | 40 retornos integrais ou mais num único dia | 10 |
+
+A situação da credencial sai da soma: 60 pontos ou mais viram
+desvio-grave, 25 ou mais viram atenção e abaixo disso fica normal.
+Os parâmetros padrão têm validade até 2027-02-28 e fonte declarada no
+código, o caso de acesso indevido com credenciais institucionais
+legítimas entre 03 e 28/08/2026, com 530 pessoas, no mínimo 12 mil
+identificadores e 748 retornos integrais. Limiar aqui é padrão de
+triagem editável, não norma, e a calibragem pede a linha de base real
+de cada credencial.
+
+Revisão por tipo de mudança (ESP-12, SSDF PW.7): mexer em limiar,
+pontuação ou janela de expediente exige leitura humana com log
+sintético de cada situação e teste no núcleo, porque um ponto a menos
+pode rebaixar desvio grave para normal sem ninguém perceber. O teste
+de transição desta passada monta exatamente esse contraste: a
+credencial balcao com 8, 9 e 7 consultas parciais às 10h em três dias
+seguidos fica normal e sem nenhum sinal, e a mesma credencial com
+mais 120 consultas integrais às 3h do dia 24/12 sai de normal com
+sinal registrado. Mudança em IPC ou no processo main pede leitura da
+diferença e o teste de segurança do IPC; troca de dependência pede
+auditoria antes de entrar. No CI rodam eslint, design-lint, knip,
+verificação de links, typecheck, cobertura do vitest, build do
+Electron para três sistemas, gitleaks, Trivy, scorecard e ZAP sobre a
+demonstração.
+
+O que a triagem encontrou e corrigiu: faltava a recusa explícita de
+erro de certificado no processo main, aplicada em electron/main.ts
+com callback(false) no evento certificate-error e travada pelo mesmo
+teste de transição, que lê o main e reprova ignore-certificate-errors
+e callback(true). O orçamento de erro do docs/SLO.md não tinha
+consequência declarada e ganhou uma, com a regra de que classificar
+desvio grave como normal é incidente, não consumo de orçamento. O
+registro do art. 37 no PRIVACY.md passou a nomear o log de consultas,
+o identificador mascarado ou com hash e o arquivo JSON com permissão
+0600 na máquina do auditor.
+
+Vereditos desta passada: ESP-08 PASSA pelo desktop Electron que
+recusa erro de certificado TLS sem ignorar certificado em lugar
+nenhum. ESP-09 N/A, porque não há firmware nem dispositivo neste
+produto. ESP-10 PASSA pela consequência escrita no docs/SLO.md.
+ESP-11 N/A, aplicativo desktop local com demonstração estática e sem
+servidor próprio para refletir origem. ESP-12 PASSA pela decisão de
+revisão acima. ESP-13 PASSA pelo registro no PRIVACY.md. ESP-14
+PASSA pelo teste de transição de situação da credencial, do uso
+regular no expediente à rajada noturna de retornos integrais.
