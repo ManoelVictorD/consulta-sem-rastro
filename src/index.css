@@ -245,6 +245,17 @@ button.dia-barra.selecionado .dia-preenchimento { background: var(--marcador); }
 .hora-preenchimento { display: block; width: 100%; background: var(--quadro); }
 .hora-preenchimento.fora { background: var(--marcador); }
 .hora-rotulo { font-family: var(--fonte-numero); font-size: 0.68rem; color: var(--tinta-suave); }
+/* Ate 1100px a trilha quebra em linhas em vez de esconder dias atras de
+   rolagem interna sem indicacao; cada barra mantem o alvo de 44px e a
+   ordem cronologica segue da esquerda para a direita, linha a linha
+   (semanal 28/12). */
+@media (max-width: 1100px) {
+  .trilha-dias {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    overflow-x: visible;
+  }
+}
 @media (max-width: 760px) {
   .trilha { padding: var(--esp-3); }
   .horas { grid-template-columns: repeat(12, minmax(0, 1fr)); }

@@ -305,3 +305,13 @@ servidor próprio para refletir origem. ESP-12 PASSA pela decisão de
 revisão acima. ESP-13 PASSA pelo registro no PRIVACY.md. ESP-14
 PASSA pelo teste de transição de situação da credencial, do uso
 regular no expediente à rajada noturna de retornos integrais.
+
+## Semanal 28/12/2026, frente C: botoes fora do viewport
+
+Decisao com prova visual: ate 1024px a maioria dos dias da trilha
+ficava fora da tela, atras de rolagem interna sem indicacao, e nem o
+dia em foco aparecia em 390px. Nao era artefato de metodo. Correcao:
+ate 1100px a trilha quebra em linhas na ordem cronologica, cada
+barra mantendo o alvo de toque de 44px, preservando a identidade.
+Reverificado em 320, 390, 430, 768, 1024 e 1280px, sem rolagem
+horizontal da pagina e com todos os dias visiveis.
