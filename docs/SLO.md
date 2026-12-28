@@ -26,3 +26,14 @@ sete dias seguidos de verificação verde e parâmetros dentro da
 validade. Quem decide é o mantenedor, registrando aqui. Classificar
 desvio grave como normal não consome orçamento: é incidente, porque
 a auditoria deixa de enxergar justamente o abuso que procura.
+
+## Quando chamar uma pessoa (ESP-20, 2026-12-28)
+
+Só chama uma pessoa com urgência, ação possível e impacto visível
+juntos. Neste produto, urgência é a trilha de consultas sendo lida
+como limpa quando há desvio de finalidade escondido no log; ação
+possível é corrigir a regra de detecção, republicar ou avisar quem
+audita para não confiar naquela leitura; impacto visível é o desvio
+sumindo do relatório ou o aplicativo sem abrir. Falha de conferência
+visual, de empacotamento ou de link vira issue da rotina, sem
+chamado, porque não engana nenhuma auditoria em curso.

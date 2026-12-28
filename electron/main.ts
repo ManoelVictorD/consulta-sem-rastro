@@ -186,6 +186,9 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => {
+  // Fechando o app: se a limpeza da sessao falhar, o processo encerra do
+  // mesmo jeito e a proxima abertura comeca com sessao nova; registrar
+  // aqui nao teria leitor, pois a janela ja fechou.
   void sessaoDoApp().clearStorageData().catch(() => undefined);
   void sessaoDoApp().clearCache().catch(() => undefined);
   if (process.platform !== 'darwin') app.quit();

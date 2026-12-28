@@ -315,3 +315,20 @@ ate 1100px a trilha quebra em linhas na ordem cronologica, cada
 barra mantendo o alvo de toque de 44px, preservando a identidade.
 Reverificado em 320, 390, 430, 768, 1024 e 1280px, sem rolagem
 horizontal da pagina e com todos os dias visiveis.
+
+## ESP-15 a ESP-21 (2026-12-28)
+
+Matriz conferida no código e aplicada nesta passada. ESP-15 N/A:
+relatório e trilha são tabelas e texto; não há imagem de conteúdo na interface para declarar srcset. ESP-16 PASSA: tela única de auditoria com título descritivo no index.html; seções da mesma vista não pedem título próprio. ESP-17 PASSA:
+a limpeza de sessão e cache ao fechar o Electron ganhou o motivo escrito, e o check-links declara o arquivo ilegível pulado. ESP-18 PASSA: .env.example novo com CHROME_PATH, CHROMIUM_EXECUTABLE e CI, sem segredo de produto para documentar. ESP-19 PASSA: Dependency review no ci.yml apenas em pull request, com fail-on-severity high e ação presa por SHA completo. ESP-20 PASSA: O SLO passou a dizer quando chamar uma pessoa, sempre com urgência, ação possível e impacto visível ao mesmo tempo. ESP-21 N/A:
+detecção por regra sobre o log de consultas, sem treino nem serviço de modelo.
+
+| Prática | Resultado |
+| --- | --- |
+| ESP-15 imagem responsiva | N/A |
+| ESP-16 título por página ou vista | PASSA |
+| ESP-17 exceção nunca ignorada | PASSA |
+| ESP-18 ambiente documentado | PASSA |
+| ESP-19 revisão de dependência no PR | PASSA |
+| ESP-20 alerta acionável | PASSA |
+| ESP-21 esquema de dados de modelo | N/A |
