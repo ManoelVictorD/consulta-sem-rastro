@@ -1,66 +1,48 @@
-# Consulta Sem Rastro: operação do aplicativo
+# Operação do Consulta Sem Rastro
 
-Aplicativo desktop local, com demonstração web do mesmo núcleo, que
-importa o log de consultas a base cadastral e aponta credencial
-legítima consultando fora do padrão: volume, horário e retorno
-estranhos. O log importado é dado sensível de operação alheia, então a
-regra de ouro da operação é simples: nada sai da máquina. A demo web
-faz zero requisição externa, e o desktop guarda o estado cifrado pelo
-cofre em `src/lib/cofre.ts`.
+O aplicativo é local e de mesa: importa o log de consultas a base
+cadastral, monta a linha de base de cada credencial e aponta desvio
+de volume, horário e retorno. A demo web usa o mesmo núcleo. Este
+roteiro é para quem mantém o pacote e a página de demonstração.
 
-## Subir para conferir
+## Publicar demo e pacote
 
-- Demo web: `npm run dev` para trabalhar, `npm run build:web` para o
-  pacote que vai ao Pages pelo `pages.yml`.
-- Desktop: `npm run dev:electron` compila o processo principal com
-  `tsc -p tsconfig.electron.json` e abre o aplicativo.
-- Pacote instalável: `npm run dist` gera AppImage e deb sem publicar
-  nada (`--publish never`); release de verdade sai pelo workflow
-  `release.yml` com os artefatos conferidos.
+A demo sobe pelo Pages a partir do build web. O pacote de mesa é
+gerado pelo script de distribuição do projeto e nunca carrega log de
+exemplo com credencial real. Antes de qualquer subida, testes,
+cobertura com limiar, lint, tipos e gate visual passam na raiz com
+`npm test` e os scripts de qualidade do package.json.
 
-Antes de qualquer subida, `npm run lint` e a suíte de testes do núcleo
-em `src/lib/__tests__/` precisam estar verdes, porque a linha de base
-por credencial é calculada em `src/lib/core.ts` e um desvio ali vira
-acusação errada contra uma pessoa.
+## Saúde sem telemetria
 
-## Sinais de saúde
+Não há servidor para monitorar: saúde é a demo respondendo no
+monitoramento horário, o security.txt no ar e o aplicativo abrindo o
+cofre local sem erro. O estado fica cifrado no aparelho e o log
+importado não sai da máquina, então sinal de saúde nunca é dado de
+consulta, é só página e pacote íntegros.
 
-A demo é vigiada por `uptime.yml` (resposta e título) e o objetivo
-está em `docs/SLO.md`: 99% das verificações horárias, orçamento de
-erro de 1%. No desktop, saúde é importar um log conhecido e ver a
-mesma linha de base de sempre; guarde um log sintético de conferência
-para isso, nunca log real de cliente. Console silencioso na demo é
-cobrado por `npm run console-check`.
+## Quando um desvio não aparece
 
-## Diagnóstico por sintoma
+O diagnóstico começa pela linha de base: credencial nova, sem
+histórico, não tem desvio calculável e isso precisa estar dito na
+tela. Depois confira fuso do log importado, porque consulta das três
+da manhã em outro fuso vira falso desvio, e o retorno registrado,
+pois volume alto com retorno vazio é outro desenho. Caso real vira
+teste no núcleo antes da correção, com log sintético mascarado.
 
-- Importação recusa o arquivo: leia o motivo nomeado pela validação em
-  `src/lib/validate.ts`. Formato de log muda entre fornecedores; a
-  correção é aceitar o formato novo com teste, não afrouxar a
-  validação até aceitar qualquer coisa.
-- Credencial normal marcada como desvio: reproduza com o log sintético
-  e confira a janela da linha de base em `src/lib/core.ts`. Feriado e
-  mutirão legítimo parecem abuso; o ajuste é na explicação do alerta,
-  para o operador julgar, e não em silenciar o sinal.
-- Aplicativo não abre após atualização: confira `electron/` e o
-  estado salvo em `src/lib/estadoArquivo.ts`. Estado incompatível se
-  migra com cópia de segurança, nunca se apaga o cofre do operador.
-- Demo no ar pedindo rede externa: é regressão grave de privacidade.
-  Tire a demo do ar pelo rollback e investigue fora do ar.
+## Voltar uma versão
 
-## Voltar a versão
+Rollback da demo é republicar o commit anterior. Rollback do pacote
+é reinstalar a versão anterior guardada; o cofre local continua
+legível porque o formato do estado é versionado e a leitura valida
+tudo antes de mostrar. Se a versão nova corrompeu estado, o arquivo
+cifrado anterior é restaurado pela cópia do usuário, nunca por
+servidor, que não existe.
 
-Rollback da demo pela release anterior conforme `docs/ROLLBACK.md`;
-no desktop, o operador reinstala o pacote anterior e o cofre local
-permanece intacto, porque dado de investigação não é descartável em
-reversão. Versão com defeito de detecção ganha nota no CHANGELOG
-dizendo o período afetado, para quem auditou com ela saber.
+## Escalação com sigilo
 
-## Escalação
-
-O mantenedor é o responsável e o contato. Escala imediata por issue
-de alerta: vazamento ou pedido de rede externa, detecção acusando
-credencial errada em uso real, ou pacote de release divergente do
-código. Suspeita de segurança vai também pelo canal privado de
-`SECURITY.md`, sem anexar log real em issue pública em hipótese
-alguma: reproduza com dado sintético antes de escalar.
+Relato envolvendo credencial ou log vai pelo canal privado de
+segurança, sem anexar o log. O mantenedor pede só o desenho do caso:
+horários, volumes e retornos agregados. A resposta registra a regra
+ajustada e o teste que a prova, e quem usa confere no próprio log se
+o desvio passou a aparecer.
